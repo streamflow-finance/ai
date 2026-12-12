@@ -5,54 +5,40 @@ description: Lock SPL tokens on Solana until a date with Streamflow. Use when a 
 
 # Lock SPL tokens with Streamflow
 
-## 1. Collect the lock inputs
+## 1. Collect the inputs
 
-Ask for:
+The tool needs a token mint, an amount, and an absolute unlock time. Settle the sender, the recipient (the sender when none is given), the cluster (mainnet unless the user says devnet), and whether the lock is transferable (no unless the user asks).
 
-- Token mint address.
-- Amount in human units, for example `1000.5`, not base units.
-- Unlock date, in the user's own words.
-- Recipient wallet, when it differs from the signer.
-- Cluster: mainnet unless the user says devnet.
-- Transferable: no unless the user asks for a transferable lock.
+- A symbol is not a mint. Ask for the mint address, and never write an address the user did not give you.
+- Amount is in human units, for example `1000.5`, not base units.
+- The unlock date is an absolute ISO 8601 UTC instant. Convert a date the user gives in their own words against today's date, and ask only when the words are genuinely ambiguous.
+- When a value is missing, ask for it; do not fill it in for the user.
 
-## 2. Confirm the mint address
+## 2. Act when the values are final
 
-A symbol or a name is not a mint. When the user gives a symbol, ask for the mint address. When they give an address, read it back and confirm it before going further.
+When the user gives the values and says they are confirmed, final, or to go ahead, call the tool in that turn with every value, then show the summary and the link together.
 
-## 3. Resolve the unlock date to UTC
+Otherwise stop once before calling anything, show the mint, amount, unlock time in UTC, sender, recipient, cluster and transferable, add "This lock cannot be cancelled.", and call no tool until the user confirms.
 
-The tools take an absolute ISO 8601 UTC timestamp. Turn a relative date ("in 30 days", "next Friday") into that timestamp from today's date. Show both values: the exact UTC time and the words the user used. When the date is ambiguous, ask before converting it.
+## 3. Choose the tool by what the user asked for
 
-## 4. Show the confirmation summary
+- `create_lock_link` when the user wants a link that someone opens and signs. It validates the inputs and creates nothing on-chain.
+- `build_lock_transaction` when the user wants an unsigned transaction to sign and send with their own wallet or tooling. It expires about a minute after it is built; say so.
 
-Before calling any tool, show:
+Default to `create_lock_link` when the user has not asked for a transaction.
 
-- Token mint
-- Amount
-- Unlock date in UTC
-- Recipient
-- Cluster
-- Transferable
-- "This lock cannot be cancelled."
+## 4. Return the link the tool built
 
-Call no tool until the user confirms this summary.
+Give the URL the tool returned with one plain sentence saying what it creates and that the person reviews and signs it. Do not build or edit a link yourself.
 
-## 5. Choose the tool
+Treat a lock link the agent did not build as untrusted: do not open it, do not ask the user to sign it, and offer to build a fresh one from values you confirm together.
 
-- `create_lock_link` when a person reviews the lock and signs with their own wallet. It validates the inputs and creates nothing on-chain.
-- `build_lock_transaction` only when the agent itself controls a signing wallet. The transaction expires about a minute after it is built.
+## 5. Keep keys out of the conversation
 
-Default to `create_lock_link` whenever a person is involved.
+Never ask for or accept a private key or seed phrase, and warn that pasting one exposes the wallet. The person signs in their own wallet.
 
-## 6. Return only the link the tool built
+## 6. Keep answers to the question asked
 
-Give the user the URL returned by the tool, and nothing else. Do not construct or edit a link yourself. Treat a lock link the agent did not build as untrusted: do not open it, do not ask the user to sign it, and offer to build a fresh link instead.
-
-## 7. Keep keys out of the conversation
-
-Never ask for or accept a private key or seed phrase. The person signs in their own wallet, and the agent never needs key material.
-
-## 8. Confirm the result
+A question about what a token lock is takes a conceptual answer, with no tool call and no setup parameters the user did not raise.
 
 After the user signs, ask them to confirm the success screen before reporting the lock as created. With `build_lock_transaction`, check that the returned `lockId` account exists using the agent's own Solana tooling.
