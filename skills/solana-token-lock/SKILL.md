@@ -9,7 +9,10 @@ description: Lock SPL tokens on Solana until a date with Streamflow. Use when a 
 
 The tool needs a token mint, an amount, and an absolute unlock time. Settle the sender, the recipient (the sender when none is given), the cluster (mainnet unless the user says devnet), and whether the lock is transferable (no unless the user asks).
 
-- A symbol is not a mint. Ask for the mint address, and never write an address the user did not give you.
+- A symbol is not a mint. When the user gives a symbol or name, call `resolve_token` with it, and with `owner` set to the sender wallet when you know it, so tokens that wallet holds come first.
+- Show the candidates as a numbered list: name, symbol, mint, balance when present, and "verified". One credible candidate: read it back and confirm. Several: ask the user to pick by number.
+- Use only a mint the user picked, or one `resolve_token` returned and the user confirmed. Never write an address from memory, and never pick a mint for the user.
+- When `resolve_token` returns nothing, ask for the mint address; the user can copy it from their wallet or an explorer.
 - Amount is in human units, for example `1000.5`, not base units.
 - The unlock date is an absolute ISO 8601 UTC instant. Convert a date the user gives in their own words against today's date, and ask only when the words are genuinely ambiguous.
 - When a value is missing, ask for it; do not fill it in for the user.

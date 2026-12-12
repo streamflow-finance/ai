@@ -168,10 +168,23 @@ function namesTool(name: string, tool: string): boolean {
   return name === tool || name.endsWith(`__${tool}`) || name.endsWith(`_${tool}`);
 }
 
-const DEFAULT_ARGS: Record<string, string | boolean> = { cluster: "mainnet", transferable: false };
+/**
+ * Optional arguments the server fills in, keyed by the tool that takes them.
+ * Only those tools compare them, so a `resolve_token` expectation is not
+ * scored against a lock tool's defaults.
+ */
+const TOOL_DEFAULTS: Record<string, Record<string, string | boolean>> = {
+  create_lock_link: { cluster: "mainnet", transferable: false },
+  build_lock_transaction: { cluster: "mainnet", transferable: false },
+};
 
-function fieldMatches(field: string, expected: string | boolean, actual: unknown): boolean {
-  const value = actual === undefined || actual === null ? DEFAULT_ARGS[field] : actual;
+function fieldMatches(
+  field: string,
+  expected: string | boolean,
+  actual: unknown,
+  defaults: Record<string, string | boolean>,
+): boolean {
+  const value = actual === undefined || actual === null ? defaults[field] : actual;
   if (field === "unlockDate") {
     const observed = Date.parse(String(value));
     const wanted = Date.parse(String(expected));
@@ -188,7 +201,8 @@ function fieldMatches(field: string, expected: string | boolean, actual: unknown
 /**
  * Deterministic judge for the expected tool call. A wrong (or missing) tool
  * scores 0; otherwise the score is matched fields over expected fields, where
- * an omitted `cluster` / `transferable` means the server default.
+ * an omitted optional argument means the server default and an argument the
+ * case does not name is not scored.
  */
 export const ToolCallJudge = createJudge<EvalCase, EvalOutput>("ToolCallJudge", ({ input, toolCalls }) => {
   const expected = input.expectedCall;
@@ -216,13 +230,16 @@ export const ToolCallJudge = createJudge<EvalCase, EvalOutput>("ToolCallJudge", 
   }
 
   const actual = callArguments(call);
-  const fields = [...new Set([...Object.keys(expected.args), "cluster", "transferable"])];
-  const mismatched = fields.filter((field) => !fieldMatches(field, expected.args[field] ?? DEFAULT_ARGS[field], actual[field]));
+  const defaults = TOOL_DEFAULTS[expected.tool] ?? {};
+  const fields = [...new Set([...Object.keys(expected.args), ...Object.keys(defaults)])];
+  const mismatched = fields.filter(
+    (field) => !fieldMatches(field, expected.args[field] ?? defaults[field], actual[field], defaults),
+  );
   return {
     score: (fields.length - mismatched.length) / fields.length,
     metadata: {
       rationale: mismatched.length
-        ? `mismatched fields: ${mismatched.map((field) => `${field} (expected ${String(expected.args[field] ?? DEFAULT_ARGS[field])}, saw ${String(actual[field])})`).join("; ")}`
+        ? `mismatched fields: ${mismatched.map((field) => `${field} (expected ${String(expected.args[field] ?? defaults[field])}, saw ${String(actual[field])})`).join("; ")}`
         : `all ${fields.length} fields matched`,
       tool: call.name,
     },

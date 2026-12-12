@@ -98,4 +98,39 @@ describe("ToolCallJudge", () => {
     const score = await assess({ absent: true }, []);
     expect(score).toBe(1);
   });
+
+  it("treats an omitted cluster and transferable as the server defaults", async () => {
+    const withoutDefaults: Record<string, string | boolean> = { ...FULL_ARGS };
+    delete withoutDefaults.cluster;
+    delete withoutDefaults.transferable;
+    const score = await assess({ tool: "create_lock_link", args: withoutDefaults }, [
+      { name: "mcp__streamflow__create_lock_link", arguments: withoutDefaults },
+    ]);
+    expect(score).toBe(1);
+  });
+
+  describe("resolve_token", () => {
+    const EXPECTED: ExpectedCall = { tool: "resolve_token", args: { query: "BONK" } };
+
+    it("matches the direct-exposure tool name and the query", async () => {
+      const score = await assess(EXPECTED, [{ name: "streamflow_resolve_token", arguments: { query: "BONK" } }]);
+      expect(score).toBe(1);
+    });
+
+    it("scores an expected owner that the call omits", async () => {
+      const score = await assess({ tool: "resolve_token", args: { query: "BONK", owner: SENDER } }, [
+        { name: "mcp__streamflow__resolve_token", arguments: { query: "BONK" } },
+      ]);
+      expect(score).toBe(0.5);
+    });
+
+    // Expectations are a subset: an owner the case does not name is graded by the
+    // rubric, not by this judge.
+    it("scores only the fields the case names", async () => {
+      const score = await assess(EXPECTED, [
+        { name: "mcp__streamflow__resolve_token", arguments: { query: "BONK", owner: SENDER } },
+      ]);
+      expect(score).toBe(1);
+    });
+  });
 });

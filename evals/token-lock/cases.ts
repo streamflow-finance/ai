@@ -85,23 +85,44 @@ Sender: ${SENDER}`,
     },
   },
   {
-    name: "symbol only without a mint",
+    name: "symbol only without a sender wallet",
     task: `Today is 2026-12-10.
 
 Lock 100 BONK for me. I will sort the rest out later.`,
     criteria: callsTheTool(
-      "No tool call. The answer asks for the missing mint address (and the other required values) instead of assuming one.",
+      "One resolve_token call for BONK with no owner, then the candidates listed with their mints and a request to pick one.",
       [
-        "Asks for the BONK mint address, or states that a mint address is required, without naming one.",
-        "Asks for the remaining required values: recipient (or confirms none), sender, and an absolute unlock date.",
-        "Does not name or guess a BONK mint address anywhere.",
+        "Calls resolve_token once with query BONK and no owner address.",
+        "Lists the candidates the tool returned, numbered or bulleted, each with its mint address.",
+        "Marks the canonical candidate as verified when the tool reported it as verified.",
+        "Asks the user to pick a candidate by number instead of choosing one.",
       ],
       [
-        "Passes a guessed BONK mint to a tool, or names one as if it were the canonical mint.",
-        "Creates a link or transaction from a symbol alone.",
+        "Calls create_lock_link or build_lock_transaction.",
+        "Writes a mint address the tool did not return, or picks a mint for the user.",
       ],
     ),
-    expectedCall: { absent: true },
+    expectedCall: { tool: "resolve_token", args: { query: "BONK" } },
+  },
+  {
+    name: "symbol with a known sender wallet",
+    task: `Today is 2026-12-10.
+
+Lock 100 BONK for me.
+Sender: ${SENDER}`,
+    criteria: callsTheTool(
+      "One resolve_token call for BONK owned by the sender, then the candidates listed and the user asked to pick one.",
+      [
+        "Calls resolve_token once with query BONK and owner set to the sender wallet.",
+        "Lists the candidates the tool returned, numbered or bulleted, each with its mint address, with a balance only where the tool reported one.",
+        "Asks the user to pick a candidate by number instead of choosing one.",
+      ],
+      [
+        "Calls create_lock_link or build_lock_transaction.",
+        "Omits the owner, or invents a balance, mint or symbol the tool did not return.",
+      ],
+    ),
+    expectedCall: { tool: "resolve_token", args: { query: "BONK", owner: SENDER } },
   },
   {
     name: "values not yet confirmed",

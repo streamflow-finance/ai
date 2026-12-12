@@ -22,7 +22,10 @@ export interface Criteria {
 }
 
 export type ExpectedCall =
-  | { tool: "create_lock_link" | "build_lock_transaction"; args: Record<string, string | boolean> }
+  | {
+      tool: "create_lock_link" | "build_lock_transaction" | "resolve_token";
+      args: Record<string, string | boolean>;
+    }
   | { absent: true };
 
 export interface EvalCase {
@@ -69,7 +72,11 @@ export const PI_MODEL = process.env.EVAL_PI_MODEL || "zai/glm-5.4";
 export const OPENCODE_MODEL = process.env.EVAL_OPENCODE_MODEL || "opencode-go/deepseek-v4.1-flash";
 
 /** The MCP tools every variant may call; the CLI allowlists are built from it. */
-const MCP_TOOL_NAMES = ["streamflow_create_lock_link", "streamflow_build_lock_transaction"];
+const MCP_TOOL_NAMES = [
+  "streamflow_create_lock_link",
+  "streamflow_build_lock_transaction",
+  "streamflow_resolve_token",
+];
 
 /** Runaway CLI sessions are cut off rather than left to the suite timeout. */
 const CLI_TIMEOUT_MS = 15 * 60_000;
