@@ -86,11 +86,32 @@ sed, drop the `''` after `-i`.
 
 ## Validate
 
+CI runs on pull requests and on `master` pushes (`.github/workflows/ci.yml`):
+
+- `validate` runs `pnpm install --frozen-lockfile`, `pnpm exec oxlint .`,
+  `pnpm nx run-many -t typecheck test`, and `pnpm nx run providers:check`.
+- `install-check` installs pinned `claude` and `codex` CLIs, then runs
+  `pnpm nx run providers:install:check`.
+
+The live tool check stays skipped until the `STREAMFLOW_MCP_URL` repository
+variable is set. Evals need API keys and do not run in CI.
+
+Locally:
+
 ```bash
-pnpm nx run providers:check
 pnpm exec oxlint .
+pnpm nx run-many -t typecheck test
+pnpm nx run providers:check
+pnpm nx run providers:install:check
 claude plugin validate --strict .
 claude plugin validate --strict providers/claude/plugin
+```
+
+To run the workflow itself under the real runner in Docker (local-ci requires every
+referenced variable; the container reaches a local worker at `host.docker.internal`):
+
+```bash
+npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_URL=http://host.docker.internal:8788/mcp
 ```
 
 ## Gaps
@@ -103,4 +124,4 @@ claude plugin validate --strict providers/claude/plugin
   ownership is checked at publish time.
 - No license is set, and there is no plugin icon. The Claude plugin directory
   profile flags both.
-- No CI. Checks and evals run locally.
+- Evals run locally: they need LLM API keys and are not in CI.
