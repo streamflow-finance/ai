@@ -1,0 +1,28 @@
+{
+  "name": "@ai/eval-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sut": "./src/sut.ts",
+    "./judges": "./src/judges.ts",
+    "./llm": "./src/llm.ts",
+    "./ledger": "./src/ledger.ts"
+  },
+  "scripts": {
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vitest-evals/harness-ai-sdk": "0.19.0",
+    "ai": "6.0.342",
+    "ai-sdk-provider-claude-code": "3.7.1",
+    "ai-sdk-provider-codex-cli": "1.6.0",
+    "vitest-evals": "0.18.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "5.1.0"
+  }
+}

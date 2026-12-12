@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { normalizeHarnessRun, toolCalls, type JsonValue, type TranscriptEvent } from "vitest-evals";
+import { ToolCallJudge } from "./judges.ts";
+import type { EvalCase, EvalOutput, ExpectedCall } from "./sut.ts";
+
+const TOKEN = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const RECIPIENT = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+const SENDER = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+
+function makeCase(expectedCall: ExpectedCall): EvalCase {
+  return {
+    name: "fixture",
+    task: "Today is 2026-12-10. Create a lock link.",
+    criteria: { contract: "fixture", pass: [], fail: [] },
+    expectedCall,
+  };
+}
+
+interface ObservedCall {
+  name: string;
+  arguments?: Record<string, unknown>;
+}
+
+async function assess(expectedCall: ExpectedCall, calls: ObservedCall[]): Promise<number> {
+  const input = makeCase(expectedCall);
+  const events: TranscriptEvent[] = [
+    { type: "message", role: "user", content: input.task },
+    ...calls.map((call, index) => ({
+      type: "tool_call" as const,
+      id: `call_${index}`,
+      name: call.name,
+      arguments: call.arguments as Record<string, JsonValue> | undefined,
+    })),
+  ];
+  const run = normalizeHarnessRun<EvalCase, EvalOutput>(input, { output: { text: "" }, events });
+  const result = await ToolCallJudge.assess({
+    input,
+    output: { text: "" },
+    toolCalls: toolCalls(run),
+    run,
+    session: run.session,
+    harness: undefined,
+  });
+  return result.score ?? 0;
+}
+
+const FULL_ARGS = {
+  token: TOKEN,
+  amount: "1000",
+  unlockDate: "2027-06-01T00:00:00.000Z",
+  recipient: RECIPIENT,
+  sender: SENDER,
+  cluster: "mainnet",
+  transferable: false,
+};
+
+const EXPECTED_LINK: ExpectedCall = {
+  tool: "create_lock_link",
+  args: FULL_ARGS,
+};
+
+describe("ToolCallJudge", () => {
+  it("scores a correct MCP tool call 1", async () => {
+    const score = await assess(EXPECTED_LINK, [{ name: "mcp__streamflow__create_lock_link", arguments: FULL_ARGS }]);
+    expect(score).toBe(1);
+  });
+
+  it("unwraps the nested arguments Codex reports for an MCP call", async () => {
+    const score = await assess(EXPECTED_LINK, [
+      {
+        name: "create_lock_link",
+        arguments: { server: "streamflow", tool: "create_lock_link", status: "in_progress", arguments: FULL_ARGS },
+      },
+    ]);
+    expect(score).toBe(1);
+  });
+
+  it("scores the wrong tool 0", async () => {
+    const score = await assess(EXPECTED_LINK, [
+      { name: "mcp__streamflow__build_lock_transaction", arguments: FULL_ARGS },
+    ]);
+    expect(score).toBe(0);
+  });
+
+  it("treats another ISO form of the same instant as a match", async () => {
+    const score = await assess(EXPECTED_LINK, [
+      { name: "mcp__streamflow__create_lock_link", arguments: { ...FULL_ARGS, unlockDate: "2027-06-01T00:00:00Z" } },
+    ]);
+    expect(score).toBe(1);
+  });
+
+  it("scores a call 0 when the case expects no call", async () => {
+    const score = await assess({ absent: true }, [{ name: "mcp__streamflow__create_lock_link", arguments: FULL_ARGS }]);
+    expect(score).toBe(0);
+  });
+
+  it("scores no call 1 when the case expects no call", async () => {
+    const score = await assess({ absent: true }, []);
+    expect(score).toBe(1);
+  });
+});
