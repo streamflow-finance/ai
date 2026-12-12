@@ -6,11 +6,12 @@ import { cases } from "./cases.ts";
 
 const TRIALS = Number(process.env.EVAL_TRIALS ?? 3);
 
-/** Both hosts by default; `EVAL_SUTS=claude-code` drops the Codex arm. */
+/** Every host the eval can drive; `EVAL_SUTS` picks the arms (default: the AI SDK pair). */
+const ALL_SUTS: Sut[] = ["claude-code", "codex-cli", "pi", "opencode"];
 const SUTS: Sut[] = (process.env.EVAL_SUTS ?? "claude-code,codex-cli")
   .split(",")
   .map((value) => value.trim())
-  .filter((value): value is Sut => value === "claude-code" || value === "codex-cli");
+  .filter((value): value is Sut => ALL_SUTS.includes(value as Sut));
 
 const VARIANTS: Variant[] = ["instructions-only", "with-skill"];
 

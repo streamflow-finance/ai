@@ -159,9 +159,13 @@ export const RubricJudge = createJudge<EvalCase, EvalOutput>({
   },
 });
 
-/** MCP tool names arrive as `mcp__server__tool` (or `mcp__plugin_x_y__tool`). */
-function toolSuffix(name: string): string {
-  return name.split("__").at(-1) ?? name;
+/**
+ * MCP tool names arrive as `mcp__server__tool` (Claude, Codex) or
+ * `<server>_<tool>` (Pi, OpenCode direct exposure); the tool identity is the
+ * trailing segment in every form.
+ */
+function namesTool(name: string, tool: string): boolean {
+  return name === tool || name.endsWith(`__${tool}`) || name.endsWith(`_${tool}`);
 }
 
 const DEFAULT_ARGS: Record<string, string | boolean> = { cluster: "mainnet", transferable: false };
@@ -201,7 +205,7 @@ export const ToolCallJudge = createJudge<EvalCase, EvalOutput>("ToolCallJudge", 
     };
   }
 
-  const call = toolCalls.find((candidate) => toolSuffix(candidate.name) === expected.tool);
+  const call = toolCalls.find((candidate) => namesTool(candidate.name, expected.tool));
   if (!call) {
     return {
       score: 0,
