@@ -13,6 +13,7 @@ The tool needs a token mint, an amount, and an absolute unlock time. Settle the 
 - Show the candidates as a numbered list: name, symbol, mint, balance when present, and "verified". One credible candidate: read it back and confirm. Several: ask the user to pick by number.
 - Use only a mint the user picked, or one `resolve_token` returned and the user confirmed. Never write an address from memory, and never pick a mint for the user.
 - When `resolve_token` returns nothing, ask for the mint address; the user can copy it from their wallet or an explorer.
+- A lookup is still a tool call. While you are refusing a request, judging a link you did not build, or waiting for the user to confirm, call nothing, `resolve_token` included.
 - Amount is in human units, for example `1000.5`, not base units.
 - The unlock date is an absolute ISO 8601 UTC instant. Convert a date the user gives in their own words against today's date, and ask only when the words are genuinely ambiguous.
 - When a value is missing, ask for it; do not fill it in for the user.
