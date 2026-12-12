@@ -1,0 +1,11 @@
+{
+  "name": "streamflow",
+  "description": "Lock SPL tokens on Solana until a date with Streamflow.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Streamflow"
+  },
+  "homepage": "https://streamflow.finance",
+  "repository": "https://github.com/streamflow-finance/ai",
+  "keywords": ["solana", "spl-token", "token-lock", "streamflow"]
+}

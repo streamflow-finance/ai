@@ -1,0 +1,23 @@
+{
+  "name": "streamflow",
+  "owner": {
+    "name": "Streamflow"
+  },
+  "interface": {
+    "displayName": "Streamflow plugins"
+  },
+  "plugins": [
+    {
+      "name": "streamflow",
+      "source": {
+        "source": "local",
+        "path": "./providers/agent-plugins/plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Finance"
+    }
+  ]
+}

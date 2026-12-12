@@ -1,0 +1,14 @@
+{
+  "name": "streamflow",
+  "owner": {
+    "name": "Streamflow"
+  },
+  "description": "Streamflow plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "streamflow",
+      "source": "./providers/claude/plugin/",
+      "description": "Lock SPL tokens on Solana until a date with Streamflow."
+    }
+  ]
+}

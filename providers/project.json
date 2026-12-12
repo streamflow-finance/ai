@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "name": "providers",
+  "targets": {
+    "check": {
+      "command": "node scripts/check.ts",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/skills/**",
+        "{workspaceRoot}/providers/**",
+        "{workspaceRoot}/scripts/check.ts"
+      ]
+    }
+  }
+}
