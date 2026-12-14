@@ -118,10 +118,8 @@ npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_UR
 
 - Privacy policy and terms of service URLs are unknown, so the manifests omit
   them.
-- The repository URL, `https://github.com/streamflow-finance/ai`, is
-  provisional.
 - The MCP registry name `finance.streamflow/mcp` is provisional until namespace
   ownership is checked at publish time.
-- No license is set, and there is no plugin icon. The Claude plugin directory
-  profile flags both.
+- There is no plugin icon. The Claude plugin directory profile flags it. The
+  repository is BSD-3-Clause (see `LICENSE`).
 - Evals run locally: they need LLM API keys and are not in CI.
