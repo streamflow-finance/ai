@@ -1,10 +1,12 @@
 {
   "name": "streamflow",
   "owner": {
-    "name": "Streamflow"
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
   },
   "interface": {
-    "displayName": "Streamflow plugins"
+    "displayName": "Streamflow Finance plugins"
   },
   "plugins": [
     {

@@ -1,7 +1,9 @@
 {
   "name": "streamflow",
   "owner": {
-    "name": "Streamflow"
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
   },
   "plugins": [
     {
@@ -10,7 +12,9 @@
       "description": "Lock SPL tokens on Solana until a date with Streamflow.",
       "version": "0.1.0",
       "author": {
-        "name": "Streamflow"
+        "name": "Streamflow Finance",
+        "email": "support@streamflow.finance",
+        "url": "https://streamflow.finance"
       }
     }
   ]

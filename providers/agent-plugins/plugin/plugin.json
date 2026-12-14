@@ -4,7 +4,9 @@
   "description": "Lock SPL tokens on Solana until a date with Streamflow.",
   "version": "0.1.0",
   "author": {
-    "name": "Streamflow"
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
   },
   "homepage": "https://streamflow.finance",
   "repository": "https://github.com/streamflow-finance/ai",
@@ -12,9 +14,9 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Streamflow",
+        "displayName": "Streamflow Finance",
         "shortDescription": "Lock SPL tokens on Solana until a date.",
-        "developerName": "Streamflow",
+        "developerName": "Streamflow Finance",
         "category": "Finance",
         "websiteURL": "https://streamflow.finance"
       }

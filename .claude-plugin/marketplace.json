@@ -1,9 +1,11 @@
 {
   "name": "streamflow",
   "owner": {
-    "name": "Streamflow"
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
   },
-  "description": "Streamflow plugins for Claude Code.",
+  "description": "Streamflow Finance plugins for Claude Code.",
   "plugins": [
     {
       "name": "streamflow",
