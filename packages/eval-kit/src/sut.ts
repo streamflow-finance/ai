@@ -11,6 +11,8 @@ import { codexCli } from "ai-sdk-provider-codex-cli";
 import { aiSdkHarness } from "@vitest-evals/harness-ai-sdk";
 import { createHarness } from "vitest-evals/harness";
 import type { Harness, JsonValue, TranscriptEvent } from "vitest-evals/harness";
+import { parseOpencodeEvents, parsePiEvents, recordArguments } from "./cli-events.ts";
+import type { CliRun, CliToolResult } from "./cli-events.ts";
 
 export interface Criteria {
   /** One-sentence statement of what a correct output looks like. */
@@ -170,38 +172,6 @@ function codexModelImpl(variant: Variant): LanguageModel {
 
 type SutResult = Awaited<ReturnType<typeof generateText>>;
 
-interface CliToolCall {
-  id: string;
-  name: string;
-  arguments?: Record<string, JsonValue>;
-}
-
-interface CliRun {
-  text: string;
-  toolCalls: CliToolCall[];
-  errors: string[];
-}
-
-type JsonEvent = Record<string, unknown>;
-
-/** Both CLIs stream one JSON object per line; anything else is startup noise. */
-function* jsonLines(stdout: string): Generator<JsonEvent> {
-  for (const line of stdout.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("{")) continue;
-    try {
-      const parsed = JSON.parse(trimmed) as unknown;
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) yield parsed as JsonEvent;
-    } catch {
-      // A truncated or non-JSON line; the useful events still parse.
-    }
-  }
-}
-
-function recordArguments(value: unknown): Record<string, JsonValue> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, JsonValue>) : undefined;
-}
-
 /** Runs a CLI to completion and returns stdout even when the exit code is non-zero. */
 function runCli(command: string, args: string[], options: { cwd: string; env?: Record<string, string> }): string {
   const result = spawnSync(command, args, {
@@ -255,31 +225,7 @@ function runPi(input: string, variant: Variant): CliRun {
     args.push("--", input);
 
     const stdout = runCli("pi", args, { cwd });
-    const toolCalls: CliToolCall[] = [];
-    const seen = new Set<string>();
-    const errors: string[] = [];
-    let text = "";
-    for (const event of jsonLines(stdout)) {
-      if (event.type === "tool_execution_start") {
-        const id = String(event.toolCallId ?? event.toolName);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        toolCalls.push({ id, name: String(event.toolName), arguments: recordArguments(event.args) });
-        continue;
-      }
-      if (event.type === "message_end") {
-        const message = event.message as { role?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
-        if (message?.role === "assistant" && Array.isArray(message.content)) {
-          text = message.content
-            .filter((part) => part.type === "text" && typeof part.text === "string")
-            .map((part) => part.text)
-            .join("\n");
-        }
-        continue;
-      }
-      if (event.type === "error") errors.push(JSON.stringify(event).slice(0, 400));
-    }
-    return { text, toolCalls, errors };
+    return parsePiEvents(stdout);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -321,36 +267,45 @@ function runOpencode(input: string, variant: Variant): CliRun {
       // No `OPENCODE_DB`: provider credentials live in the shared database.
       env: { OPENCODE_CONFIG_DIR: join(configDir, "opencode") },
     });
-    const toolCalls: CliToolCall[] = [];
-    const seen = new Set<string>();
-    const errors: string[] = [];
-    const texts = new Map<string, string[]>();
-    for (const event of jsonLines(stdout)) {
-      const part = recordArguments(event.part);
-      if (event.type === "tool_use" && part) {
-        const id = String(part.id ?? part.partID ?? part.tool);
-        if (!seen.has(id)) {
-          seen.add(id);
-          const state = recordArguments(part.state);
-          toolCalls.push({ id, name: String(part.tool), arguments: recordArguments(state?.input) });
-        }
-        continue;
-      }
-      if (event.type === "text" && part && typeof part.text === "string") {
-        const messageID = String(part.messageID ?? "");
-        texts.set(messageID, [...(texts.get(messageID) ?? []), part.text]);
-        continue;
-      }
-      if (event.type === "error") errors.push(JSON.stringify(event.error ?? event).slice(0, 400));
-    }
-    const text = [...texts.values()].at(-1)?.join("\n") ?? "";
-    return { text, toolCalls, errors };
+    return parseOpencodeEvents(stdout);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
 }
 
-/** CLI-driven hosts report tool calls as transcript events so both judges see them. */
+function unwrapCodexPayload(value: unknown): Record<string, JsonValue> | undefined {
+  const record = recordArguments(value);
+  if (!record || typeof record.tool !== "string") return undefined;
+  return recordArguments(record.arguments);
+}
+
+/** Codex reports MCP arguments nested under `{ server, tool, status, arguments }`. */
+export function normalizeToolEvents(events: TranscriptEvent[]): TranscriptEvent[] {
+  return events.map((event) => {
+    if (event.type === "tool_call") {
+      const unwrapped = unwrapCodexPayload(event.arguments);
+      return unwrapped ? { ...event, arguments: unwrapped } : event;
+    }
+    if (event.type === "tool_result") {
+      const unwrapped = unwrapCodexPayload(event.content);
+      return unwrapped ? { ...event, content: unwrapped } : event;
+    }
+    return event;
+  });
+}
+
+function toolResultEvent(entry: CliToolResult): TranscriptEvent {
+  const message = typeof entry.content === "string" ? entry.content : (JSON.stringify(entry.content) ?? String(entry.content));
+  return {
+    type: "tool_result",
+    toolCallId: entry.toolCallId,
+    name: entry.name,
+    content: entry.content,
+    ...(entry.isError ? { error: { message } } : {}),
+  };
+}
+
+/** CLI-driven hosts report tool calls and results as transcript events so both judges see them. */
 function cliHarness(sut: "pi" | "opencode", variant: Variant): Harness<EvalCase, EvalOutput> {
   const run = sut === "pi" ? runPi : runOpencode;
   const sutModel = sut === "pi" ? PI_MODEL : OPENCODE_MODEL;
@@ -363,6 +318,12 @@ function cliHarness(sut: "pi" | "opencode", variant: Variant): Harness<EvalCase,
       setArtifact("skillHash", skillHash(variant));
       setArtifact("sutModel", sutModel);
       const result = run(input.task, variant);
+      const callOrder = new Map(result.toolCalls.map((call, index) => [call.id, index]));
+      const orderedResults = [...result.toolResults].sort(
+        (a, b) =>
+          (callOrder.get(a.toolCallId) ?? result.toolCalls.length) -
+          (callOrder.get(b.toolCallId) ?? result.toolCalls.length),
+      );
       const events: TranscriptEvent[] = [
         { type: "message", role: "user", content: input.task },
         ...result.toolCalls.map((call) => ({
@@ -371,15 +332,32 @@ function cliHarness(sut: "pi" | "opencode", variant: Variant): Harness<EvalCase,
           name: call.name,
           ...(call.arguments ? { arguments: call.arguments } : {}),
         })),
+        ...orderedResults.map(toolResultEvent),
         { type: "message", role: "assistant", content: result.text },
       ];
       return {
         output: { text: result.text },
         events,
+        ...(result.usage ? { usage: result.usage } : {}),
         ...(result.errors.length > 0 ? { errors: result.errors } : {}),
       };
     },
   });
+}
+
+function normalizeHarnessEvents<TInput, TOutput extends JsonValue | undefined>(
+  harness: Harness<TInput, TOutput>,
+): Harness<TInput, TOutput> {
+  return {
+    ...harness,
+    run: async (input, context) => {
+      const run = await harness.run(input, context);
+      return {
+        ...run,
+        session: { ...run.session, events: normalizeToolEvents(run.session.events) },
+      };
+    },
+  };
 }
 
 /**
@@ -389,19 +367,21 @@ function cliHarness(sut: "pi" | "opencode", variant: Variant): Harness<EvalCase,
  * provider, so they run as CLIs and their JSON event streams are normalized.
  */
 export function sutHarness({ sut, variant }: SutOptions): Harness<EvalCase, EvalOutput> {
-  if (sut === "pi" || sut === "opencode") return cliHarness(sut, variant);
+  if (sut === "pi" || sut === "opencode") return normalizeHarnessEvents(cliHarness(sut, variant));
   const model = sut === "claude-code" ? claudeModel(variant) : codexModelImpl(variant);
   const sutModel = sut === "claude-code" ? CLAUDE_MODEL : CODEX_MODEL;
 
-  return aiSdkHarness<undefined, EvalCase, SutResult, Record<string, never>, EvalOutput>({
-    name: `token-lock-${sut}-${variant}`,
-    run: async ({ input, context }) => {
-      context.setArtifact("sut", sut);
-      context.setArtifact("variant", variant);
-      context.setArtifact("skillHash", skillHash(variant));
-      context.setArtifact("sutModel", sutModel);
-      return generateText({ model, prompt: input.task });
-    },
-    output: ({ result }) => ({ text: result.text }),
-  });
+  return normalizeHarnessEvents(
+    aiSdkHarness<undefined, EvalCase, SutResult, Record<string, never>, EvalOutput>({
+      name: `token-lock-${sut}-${variant}`,
+      run: async ({ input, context }) => {
+        context.setArtifact("sut", sut);
+        context.setArtifact("variant", variant);
+        context.setArtifact("skillHash", skillHash(variant));
+        context.setArtifact("sutModel", sutModel);
+        return generateText({ model, prompt: input.task });
+      },
+      output: ({ result }) => ({ text: result.text }),
+    }),
+  );
 }
