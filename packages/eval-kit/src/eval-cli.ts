@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startVitest } from "vitest/node";
-import { callModel, FALLBACK_JUDGE_MODEL, resolveJudgeModel } from "./llm.ts";
+import { callModel, resolveJudgeModel } from "./llm.ts";
 import { appendRunRow, rowsFromReport } from "./ledger.ts";
 
 const evalRoot = fileURLToPath(new URL("../../../evals/token-lock/", import.meta.url));
@@ -20,30 +20,14 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Quota, rate-limit and auth failures are the only ones that switch judge. */
-function isQuotaOrAuthError(error: unknown): boolean {
-  return /quota|rate.?limit|too many requests|\b429\b|\b401\b|\b403\b|unauthori[sz]ed|forbidden|authentication|credit|billing|insufficient/i.test(
-    messageOf(error),
-  );
-}
-
 /**
  * One judge call before the run. The judge model is fixed for the whole run;
- * on quota or auth failure it falls back to another model family and the
- * override is reported (and stored in every ledger row).
+ * a failed call throws and exits non-zero.
  */
 async function judgePreflight(): Promise<string> {
-  const preferred = resolveJudgeModel();
-  try {
-    await callModel({ model: preferred, prompt: JUDGE_PREFLIGHT_PROMPT, timeoutMs: 120_000, retries: 1 });
-    return preferred;
-  } catch (error) {
-    if (!isQuotaOrAuthError(error)) throw error;
-    console.warn(`judge preflight: ${preferred} unavailable (${messageOf(error).slice(0, 160)})`);
-    await callModel({ model: FALLBACK_JUDGE_MODEL, prompt: JUDGE_PREFLIGHT_PROMPT, timeoutMs: 120_000, retries: 1 });
-    console.warn(`judge preflight: using fallback ${FALLBACK_JUDGE_MODEL}`);
-    return FALLBACK_JUDGE_MODEL;
-  }
+  const model = resolveJudgeModel();
+  await callModel({ model, prompt: JUDGE_PREFLIGHT_PROMPT, timeoutMs: 120_000, retries: 1 });
+  return model;
 }
 
 /**

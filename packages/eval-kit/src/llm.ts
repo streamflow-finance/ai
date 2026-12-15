@@ -2,9 +2,11 @@ import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { UsageSummary } from "vitest-evals/harness";
+import { parseOpencodeEvents, parsePiEvents } from "./cli-events.ts";
 
 /**
- * Judge-side model call. This file is the only process seam in the kit: the
+ * Judge-side model call. This file is the only process boundary in the kit: the
  * evals themselves go through the AI SDK providers, never through a CLI.
  *
  * The model string picks the backend:
@@ -14,7 +16,6 @@ import { join } from "node:path";
  *   <provider>/<model>          -> pi CLI
  */
 export const DEFAULT_JUDGE_MODEL = "opencode/opencode-go/deepseek-v4.1-flash";
-export const FALLBACK_JUDGE_MODEL = "pi/zai/glm-5.4";
 
 /** Judge model for this run: `EVAL_JUDGE_MODEL`, else the shared default. */
 export function resolveJudgeModel(): string {
@@ -31,7 +32,7 @@ export interface ModelCall {
 
 export interface ModelResult {
   text: string;
-  usage?: Record<string, unknown>;
+  usage?: UsageSummary;
 }
 
 interface PiCallOptions {
@@ -101,50 +102,7 @@ async function callOpencode(model: string, call: ModelCall, timeoutMs: number): 
   const message = call.system ? `${call.system}\n\n---\n\n${call.prompt}` : call.prompt;
   // `--` stops option parsing: skill files start with `---` frontmatter.
   const stdout = await exec("opencode", ["run", "-m", model, "--format", "json", "--", message], undefined, timeoutMs);
-  const byMessage = new Map<string, string[]>();
-  let last = "";
-  for (const line of stdout.split("\n")) {
-    if (!line.startsWith("{")) continue;
-    let entry: { type?: string; part?: { text?: string; messageID?: string } };
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (entry?.type !== "text" || !entry.part?.text) continue;
-    const id = entry.part.messageID ?? "";
-    byMessage.set(id, [...(byMessage.get(id) ?? []), entry.part.text]);
-    last = id;
-  }
-  return { text: (byMessage.get(last) ?? []).join("\n").trim() };
-}
-
-function parsePiJson(stdout: string): ModelResult {
-  let text = "";
-  let usage: Record<string, unknown> | undefined;
-  for (const line of stdout.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("{")) continue;
-    let entry: {
-      type?: string;
-      message?: { role?: string; content?: Array<{ type?: string; text?: string }>; usage?: Record<string, unknown> };
-    };
-    try {
-      entry = JSON.parse(trimmed);
-    } catch {
-      continue;
-    }
-    if (entry?.type === "message_end" && entry?.message?.role === "assistant") {
-      const parts = entry.message.content ?? [];
-      const t = parts
-        .filter((part) => part?.type === "text")
-        .map((part) => part.text ?? "")
-        .join("\n")
-        .trim();
-      if (t) text = t;
-      if (entry.message.usage) usage = entry.message.usage;
-    }
-  }
+  const { text, usage } = parseOpencodeEvents(stdout);
   return { text, usage };
 }
 
@@ -157,8 +115,8 @@ async function callPi(options: PiCallOptions): Promise<ModelResult> {
       if (system) args.push("--system-prompt", system);
       // The prompt must arrive on stdin: with a non-TTY stdin the pi CLI reads
       // the prompt from stdin and ignores positional message arguments.
-      const parsed = parsePiJson(await exec("pi", args, prompt, timeoutMs));
-      if (parsed.text) return parsed;
+      const parsed = parsePiEvents(await exec("pi", args, prompt, timeoutMs));
+      if (parsed.text) return { text: parsed.text, usage: parsed.usage };
       lastError = new Error(`pi returned no assistant text (model: ${model})`);
     } catch (error) {
       lastError = error;

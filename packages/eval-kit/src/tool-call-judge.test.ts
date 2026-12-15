@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeHarnessRun, toolCalls, type JsonValue, type TranscriptEvent } from "vitest-evals";
 import { ToolCallJudge } from "./judges.ts";
+import { normalizeToolEvents } from "./sut.ts";
 import type { EvalCase, EvalOutput, ExpectedCall } from "./sut.ts";
 
 const TOKEN = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -21,6 +22,19 @@ interface ObservedCall {
   arguments?: Record<string, unknown>;
 }
 
+async function assessEvents(input: EvalCase, events: TranscriptEvent[]): Promise<number> {
+  const run = normalizeHarnessRun<EvalCase, EvalOutput>(input, { output: { text: "" }, events });
+  const result = await ToolCallJudge.assess({
+    input,
+    output: { text: "" },
+    toolCalls: toolCalls(run),
+    run,
+    session: run.session,
+    harness: undefined,
+  });
+  return result.score ?? 0;
+}
+
 async function assess(expectedCall: ExpectedCall, calls: ObservedCall[]): Promise<number> {
   const input = makeCase(expectedCall);
   const events: TranscriptEvent[] = [
@@ -32,16 +46,7 @@ async function assess(expectedCall: ExpectedCall, calls: ObservedCall[]): Promis
       arguments: call.arguments as Record<string, JsonValue> | undefined,
     })),
   ];
-  const run = normalizeHarnessRun<EvalCase, EvalOutput>(input, { output: { text: "" }, events });
-  const result = await ToolCallJudge.assess({
-    input,
-    output: { text: "" },
-    toolCalls: toolCalls(run),
-    run,
-    session: run.session,
-    harness: undefined,
-  });
-  return result.score ?? 0;
+  return assessEvents(input, events);
 }
 
 const FULL_ARGS = {
@@ -65,13 +70,18 @@ describe("ToolCallJudge", () => {
     expect(score).toBe(1);
   });
 
-  it("unwraps the nested arguments Codex reports for an MCP call", async () => {
-    const score = await assess(EXPECTED_LINK, [
+  it("scores a Codex MCP call after its arguments are normalised", async () => {
+    const input = makeCase(EXPECTED_LINK);
+    const events: TranscriptEvent[] = [
+      { type: "message", role: "user", content: input.task },
       {
+        type: "tool_call",
+        id: "call_0",
         name: "create_lock_link",
         arguments: { server: "streamflow", tool: "create_lock_link", status: "in_progress", arguments: FULL_ARGS },
       },
-    ]);
+    ];
+    const score = await assessEvents(input, normalizeToolEvents(events));
     expect(score).toBe(1);
   });
 

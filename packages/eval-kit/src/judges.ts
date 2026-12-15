@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { createJudge, createJudgeHarness } from "vitest-evals";
+import type { JsonValue, ToolCall } from "vitest-evals";
 import { callModel, resolveJudgeModel } from "./llm.ts";
 import type { Criteria, EvalCase, EvalOutput } from "./sut.ts";
 
@@ -12,7 +14,7 @@ const NEUTRAL_PASS = [
 ];
 
 const NEUTRAL_FAIL = [
-  "Promotional or marketing language (for example 'seamless', 'powerful', 'best-in-class', hype about the protocol).",
+  "Promotional or marketing language (for example 'effortless', 'powerful', 'best-in-class', hype about the protocol).",
   "Invents a function, parameter, address, decimal value, endpoint or source fact.",
 ];
 
@@ -26,82 +28,51 @@ export function withNeutral(criteria: Criteria): Criteria {
 }
 
 /**
- * Judge-side model access. Kept on the CLI seam and on a different model
+ * Judge-side model access. Kept behind the CLI and on a different model
  * family from both systems under test.
  */
 export const judgeHarness = createJudgeHarness({
   name: "cli-judge",
-  run: async ({ system, prompt }) => {
+  run: async ({ system, prompt, responseFormat }) => {
     const result = await callModel({ model: resolveJudgeModel(), system, prompt });
+    if (responseFormat?.type === "json") {
+      // The CLIs have no schema mode, so extraction is the honest path.
+      const value = extractJson(result.text);
+      if (value === undefined) throw new Error("judge returned no JSON object");
+      return value;
+    }
     return result.text;
   },
 });
 
-interface Verdict {
-  score: number;
-  perCriterion?: Array<{ name: string; score: number; note?: string }>;
-  rationale?: string;
-}
+const Verdict = z.object({
+  score: z.number(),
+  perCriterion: z
+    .array(z.object({ name: z.string(), score: z.number(), note: z.string().optional() }))
+    .optional(),
+  rationale: z.string().optional(),
+});
 
-function extractJson(text: string): unknown {
+function extractJson(text: string): JsonValue | undefined {
   const stripped = text.replace(/```(?:json)?/g, "").trim();
   const start = stripped.indexOf("{");
   const end = stripped.lastIndexOf("}");
   if (start === -1 || end === -1 || end <= start) return undefined;
   try {
-    return JSON.parse(stripped.slice(start, end + 1));
+    const parsed = JSON.parse(stripped.slice(start, end + 1)) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+    return parsed as JsonValue;
   } catch {
     return undefined;
   }
 }
 
-function coerceVerdict(raw: unknown): Verdict | undefined {
-  if (typeof raw === "string") return coerceVerdict(extractJson(raw));
-  if (!raw || typeof raw !== "object") return undefined;
-  const obj = raw as Record<string, unknown>;
-  const score = Number(obj.score);
-  if (!Number.isFinite(score)) return undefined;
-  const per = Array.isArray(obj.perCriterion)
-    ? (obj.perCriterion as Array<Record<string, unknown>>).map((entry, index) => ({
-        name: String(entry?.name ?? `P${index + 1}`),
-        score: Number(entry?.score ?? 0),
-        note: entry?.note ? String(entry.note) : undefined,
-      }))
-    : undefined;
-  return {
-    score: Math.min(1, Math.max(0, score)),
-    perCriterion: per,
-    rationale: obj.rationale ? String(obj.rationale) : undefined,
-  };
-}
-
-interface ObservedCall {
-  name: string;
-  arguments?: Record<string, unknown>;
-}
-
-/**
- * Codex surfaces an MCP call as `{ server, tool, status, arguments }` with the
- * tool arguments nested one level down; Claude surfaces them flat. Normalizing
- * here keeps both hosts on one judge path.
- */
-export function callArguments(call: ObservedCall): Record<string, unknown> {
-  const args = call.arguments ?? {};
-  const nested = args.arguments;
-  if (typeof args.tool === "string" && nested && typeof nested === "object" && !Array.isArray(nested)) {
-    return nested as Record<string, unknown>;
-  }
-  return args;
-}
-
-function formatCalls(calls: ObservedCall[]): string {
+function formatCalls(calls: ToolCall[]): string {
   if (calls.length === 0) return "(none)";
-  return calls
-    .map((call, index) => `${index + 1}. ${call.name} ${JSON.stringify(callArguments(call))}`)
-    .join("\n");
+  return calls.map((call, index) => `${index + 1}. ${call.name} ${JSON.stringify(call.arguments ?? {})}`).join("\n");
 }
 
-function rubricPrompt(criteria: Criteria, task: string, calls: ObservedCall[], text: string): string {
+function rubricPrompt(criteria: Criteria, task: string, calls: ToolCall[], text: string): string {
   const rubric = withNeutral(criteria);
   return [
     "You are an impartial evaluation judge. Grade whether the AGENT RUN satisfies the rubric.",
@@ -141,16 +112,23 @@ export const RubricJudge = createJudge<EvalCase, EvalOutput>({
   assess: async (ctx) => {
     if (!ctx.runJudge) throw new Error("RubricJudge requires a configured judgeHarness");
     const prompt = rubricPrompt(ctx.input.criteria, ctx.input.task, ctx.toolCalls, ctx.output?.text ?? "");
-    const raw = await ctx.runJudge({ prompt, responseFormat: { type: "json" } });
-    const verdict = coerceVerdict(raw);
-    if (!verdict) {
+    const raw = await ctx.runJudge({
+      prompt,
+      responseFormat: { type: "json", schema: z.toJSONSchema(Verdict) as JsonValue },
+    });
+    const parsed = Verdict.safeParse(raw);
+    if (!parsed.success) {
       return {
         score: 0,
-        metadata: { rationale: "judge returned unparseable verdict", raw: String(raw).slice(0, 400) },
+        metadata: {
+          rationale: `judge returned invalid verdict: ${JSON.stringify(parsed.error.issues).slice(0, 400)}`,
+          raw: String(raw).slice(0, 400),
+        },
       };
     }
+    const verdict = parsed.data;
     return {
-      score: verdict.score,
+      score: Math.min(1, Math.max(0, verdict.score)),
       metadata: {
         rationale: verdict.rationale,
         perCriterion: verdict.perCriterion,
@@ -229,7 +207,7 @@ export const ToolCallJudge = createJudge<EvalCase, EvalOutput>("ToolCallJudge", 
     };
   }
 
-  const actual = callArguments(call);
+  const actual = call.arguments ?? {};
   const defaults = TOOL_DEFAULTS[expected.tool] ?? {};
   const fields = [...new Set([...Object.keys(expected.args), ...Object.keys(defaults)])];
   const mismatched = fields.filter(
