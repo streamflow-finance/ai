@@ -16,6 +16,8 @@ and the eval harness that measures whether real agent hosts load and use them.
 - `server.json` is the MCP registry entry.
 - `scripts/check.ts` guards the provider copies and plugin-root contents. It
   runs as `providers:check`.
+- Tests live in a `__tests__/` folder beside the code they cover
+  (`src/__tests__/<unit>.test.ts`) and import the unit as `../<unit>`.
 - `packages/` and `evals/` hold the eval harness. See each package's README.
 
 ## Setup

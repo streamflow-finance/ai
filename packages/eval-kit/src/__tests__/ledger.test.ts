@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rowsFromReport } from "./ledger.ts";
+import { rowsFromReport } from "../ledger.ts";
 
 function result(title: string, score: number) {
   return {

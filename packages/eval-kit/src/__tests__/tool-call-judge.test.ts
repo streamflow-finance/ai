@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { normalizeHarnessRun, toolCalls, type JsonValue, type TranscriptEvent } from "vitest-evals";
-import { ToolCallJudge } from "./judges.ts";
-import { normalizeToolEvents } from "./sut.ts";
-import type { EvalCase, EvalOutput, ExpectedCall } from "./sut.ts";
+import { ToolCallJudge } from "../judges.ts";
+import { normalizeToolEvents } from "../sut.ts";
+import type { EvalCase, EvalOutput, ExpectedCall } from "../sut.ts";
 
 const TOKEN = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const RECIPIENT = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";

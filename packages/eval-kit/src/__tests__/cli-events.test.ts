@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TranscriptEvent } from "vitest-evals/harness";
-import { parseOpencodeEvents, parsePiEvents } from "./cli-events.ts";
-import { normalizeToolEvents } from "./sut.ts";
+import { parseOpencodeEvents, parsePiEvents } from "../cli-events.ts";
+import { normalizeToolEvents } from "../sut.ts";
 
 const PI_STDOUT = [
   "pi startup noise",
