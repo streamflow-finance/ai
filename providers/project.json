@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "name": "providers",
+  "targets": {
+    "check": {
+      "command": "node scripts/check.ts",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/skills/**",
+        "{workspaceRoot}/providers/**",
+        "{workspaceRoot}/scripts/check.ts",
+        "{workspaceRoot}/server.json",
+        "{workspaceRoot}/.claude-plugin/**",
+        "{workspaceRoot}/.agents/plugins/**",
+        "{workspaceRoot}/.cursor-plugin/**",
+        { "env": "STREAMFLOW_MCP_URL" }
+      ]
+    },
+    "install:check": {
+      "command": "node scripts/install-check.ts",
+      "cache": false
+    }
+  }
+}

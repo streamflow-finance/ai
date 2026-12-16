@@ -1,0 +1,16 @@
+{
+  "name": "ai",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "providers:check": "nx run providers:check",
+    "install:check": "nx run providers:install:check"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "nx": "24.0.6",
+    "oxlint": "1.88.0",
+    "typescript": "~5.9.3"
+  }
+}

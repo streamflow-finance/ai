@@ -1,0 +1,16 @@
+{
+  "name": "streamflow",
+  "owner": {
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
+  },
+  "description": "Streamflow Finance plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "streamflow",
+      "source": "./providers/claude/plugin/",
+      "description": "Lock SPL tokens on Solana until a date with Streamflow."
+    }
+  ]
+}

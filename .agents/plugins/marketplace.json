@@ -1,0 +1,25 @@
+{
+  "name": "streamflow",
+  "owner": {
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
+  },
+  "interface": {
+    "displayName": "Streamflow Finance plugins"
+  },
+  "plugins": [
+    {
+      "name": "streamflow",
+      "source": {
+        "source": "local",
+        "path": "./providers/agent-plugins/plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Finance"
+    }
+  ]
+}

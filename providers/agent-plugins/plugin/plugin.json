@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "streamflow",
+  "description": "Lock SPL tokens on Solana until a date with Streamflow.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Streamflow Finance",
+    "email": "support@streamflow.finance",
+    "url": "https://streamflow.finance"
+  },
+  "homepage": "https://streamflow.finance",
+  "repository": "https://github.com/streamflow-finance/ai",
+  "keywords": ["solana", "spl-token", "token-lock", "streamflow"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Streamflow Finance",
+        "shortDescription": "Lock SPL tokens on Solana until a date.",
+        "developerName": "Streamflow Finance",
+        "category": "Finance",
+        "websiteURL": "https://streamflow.finance"
+      }
+    }
+  }
+}

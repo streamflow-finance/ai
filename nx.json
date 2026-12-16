@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/pnpm-workspace.yaml",
+      "{workspaceRoot}/.gitignore"
+    ]
+  },
+  "targetDefaults": {
+    "lint": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/.oxlintrc.json",
+        {
+          "externalDependencies": ["oxlint"]
+        }
+      ]
+    },
+    "typecheck": {
+      "cache": true,
+      "dependsOn": ["^typecheck"],
+      "inputs": [
+        "default",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ]
+    },
+    "test": {
+      "cache": true,
+      "inputs": [
+        "default",
+        {
+          "externalDependencies": ["vitest"]
+        }
+      ]
+    },
+    "eval": {
+      "cache": false
+    }
+  },
+  "analytics": false
+}

@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# nx
+.nx/
+
+# build output
+dist/
+out-tsc/
+*.tsbuildinfo
+
+# eval artifacts
+evals/*/reports/
+results/
+
+# logs
+*.log
+npm-debug.log*
+
+# environment
+.env
+.env.*
+
+# os
+.DS_Store

@@ -1,0 +1,17 @@
+{
+  "name": "@ai/token-lock-evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ai/eval-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "5.1.0",
+    "vitest-evals": "0.18.0"
+  }
+}
