@@ -17,6 +17,7 @@ permissions:
 env:
   CI: true
   NX_DAEMON: "false"
+  GIT_DEFAULT_HASH: sha256
 
 jobs:
   # Static gate. Packages export .ts sources and tsc is --noEmit, so typecheck
