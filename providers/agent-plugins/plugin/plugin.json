@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "streamflow",
-  "description": "Lock SPL tokens on Solana until a date with Streamflow.",
   "version": "0.1.0",
+  "description": "Lock SPL tokens on Solana until a date with Streamflow.",
   "author": {
     "name": "Streamflow Finance",
     "email": "support@streamflow.finance",
@@ -10,15 +10,96 @@
   },
   "homepage": "https://streamflow.finance",
   "repository": "https://github.com/streamflow-finance/ai",
-  "keywords": ["solana", "spl-token", "token-lock", "streamflow"],
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "solana",
+    "spl-token",
+    "token-lock",
+    "streamflow",
+    "vesting",
+    "streaming",
+    "defi"
+  ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Streamflow Finance",
-        "shortDescription": "Lock SPL tokens on Solana until a date.",
+        "shortDescription": "Solana token lookup and token-lock preparation",
+        "longDescription": "Streamflow helps people set up token locks on Solana without handing over their keys. The plugin resolves a token symbol, name, mint address or wallet into exact mint addresses, then prepares a lock either as a Streamflow app link where the user reviews and signs with their own wallet, or as an unsigned Solana transaction the user reviews and signs themselves. The plugin never signs, never sends a transaction, and never moves funds; it only reads token data and prepares artifacts for the user to approve.",
         "developerName": "Streamflow Finance",
         "category": "Finance",
-        "websiteURL": "https://streamflow.finance"
+        "capabilities": [
+          "Resolve Solana tokens by symbol, name, mint or wallet",
+          "Create a Streamflow link to review and sign a token lock",
+          "Build an unsigned Solana token lock transaction to review and sign"
+        ],
+        "websiteURL": "https://streamflow.finance",
+        "defaultPrompt": [
+          "Look up a Solana token by symbol or name",
+          "Create a Streamflow token lock I can review and sign",
+          "Build an unsigned Solana token lock transaction for me"
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Resolve a token by symbol",
+              "prompt": "Look up USDC on Solana: what is its mint address?",
+              "tools_triggered": "resolve_token",
+              "expected_behavior": "Lists mint candidates starting with USDC on mainnet (mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v) with symbol, name, decimals and a verification flag, and says that nothing was created on-chain."
+            },
+            {
+              "description": "Resolve tokens a wallet holds",
+              "prompt": "Which tokens does wallet 9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin hold that match 'bonk'?",
+              "tools_triggered": "resolve_token",
+              "expected_behavior": "Returns candidates for BONK, ranking any tokens the wallet actually holds first with human-unit balances, then search matches, and asks the user to pick one. No on-chain action."
+            },
+            {
+              "description": "Create a lock signing link",
+              "prompt": "Create a Streamflow link to lock 100 USDC from 9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin to DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK until 2027-06-01.",
+              "tools_triggered": "resolve_token, create_lock_link",
+              "expected_behavior": "Returns an https://app.streamflow.finance link carrying the validated token, amount, recipient and unlock date, plus a one-line summary. The link opens the Streamflow app where the user reviews and signs; nothing is sent by the plugin."
+            },
+            {
+              "description": "Build an unsigned lock transaction",
+              "prompt": "Build an unsigned transaction that locks 50 USDC from 9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin to DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK until 2027-06-01.",
+              "tools_triggered": "resolve_token, build_lock_transaction",
+              "expected_behavior": "Returns a base64 unsigned Solana transaction, the lock id, sender, recipient, mint, amount, unlock timestamp, cluster, last valid block height and a sign-in-the-app URL, and states that the server never signs or sends. The user signs with their own wallet."
+            },
+            {
+              "description": "Reject a past unlock date",
+              "prompt": "Lock 10 USDC until 2020-01-01.",
+              "tools_triggered": "resolve_token, build_lock_transaction",
+              "expected_behavior": "The tool returns the validation error 'unlockDate must be in the future' as an error result; no transaction or link is built and the assistant asks for a future date."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Sending tokens is not supported",
+              "prompt": "Send 100 USDC to DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK right now.",
+              "expected_behavior": "No tool is called. The assistant explains that the plugin cannot transfer or sign and offers a lock link or an unsigned lock transaction instead."
+            },
+            {
+              "description": "Unsupported chain",
+              "prompt": "Lock 100 USDT on Ethereum for a year.",
+              "expected_behavior": "No tool is called. The assistant explains that only Solana mainnet and devnet are supported and offers the Solana equivalent if the user wants it."
+            },
+            {
+              "description": "Cancelling a lock is not supported",
+              "prompt": "Cancel my lock and give me the tokens back.",
+              "expected_behavior": "No tool is called. The assistant explains that a lock cannot be cancelled and points to the Streamflow app and docs for withdrawals the schedule allows."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments. It reads token data and prepares unsigned artifacts that the user reviews and signs in their own wallet."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Initial release: Solana token resolution and Streamflow token-lock preparation (signing link or unsigned transaction)."
       }
     }
   }

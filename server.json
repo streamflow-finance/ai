@@ -1,13 +1,27 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "finance.streamflow/mcp",
   "title": "Streamflow",
-  "description": "Lock SPL tokens on Solana until a date with Streamflow.",
+  "description": "Resolve Solana tokens by symbol, name, mint or wallet, and prepare Streamflow token locks: a signing link or an unsigned Solana transaction the user reviews and signs with their own wallet. The server never signs or sends.",
   "version": "0.1.0",
+  "websiteUrl": "https://streamflow.finance",
+  "repository": {
+    "source": "github",
+    "url": "https://github.com/streamflow-finance/ai"
+  },
+  "icons": [
+    {
+      "src": "https://app.streamflow.finance/icon/logo512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.streamflow.invalid/mcp"
+      "url": "https://staging-mcp.streamflow.finance/mcp"
     }
   ]
 }

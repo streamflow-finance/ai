@@ -3,7 +3,7 @@
   "mcpServers": {
     "streamflow": {
       "type": "streamable-http",
-      "url": "https://mcp.streamflow.invalid/mcp",
+      "url": "https://staging-mcp.streamflow.finance/mcp",
       "extensions": {
         "com.openai": {
           "auth": {

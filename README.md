@@ -44,8 +44,10 @@ second run is a cache hit.
 
 ## Install locally
 
-The committed MCP URL is a placeholder, `https://mcp.streamflow.invalid/mcp`.
-Installed plugins point at it until a deploy URL exists.
+The committed MCP URL is the staging deployment,
+`https://staging-mcp.streamflow.finance/mcp`, live once streamflow-app PR #3189
+merges to `staging`. Production (`https://mcp.streamflow.finance/mcp`) follows
+later.
 
 ### Claude Code
 
@@ -71,6 +73,18 @@ folder to `~/.cursor/plugins/local/streamflow` on your machine, or import the
 repository as a team marketplace. There is no local Cursor install test in this
 repo.
 
+### Package the OpenAI plugin ZIP
+
+Copy the two manifests and the root `assets/` directory into an empty directory
+— no `skills/`, which OpenAI rejects — then zip it:
+
+```bash
+T=$(mktemp -d)
+cp providers/agent-plugins/plugin/plugin.json providers/agent-plugins/plugin/mcp.json "$T/"
+cp -R assets "$T/assets"
+(cd "$T" && zip -r streamflow-plugin.zip .)
+```
+
 ## Point a temp copy at a local MCP server
 
 Never edit the committed URL. Copy the Claude plugin and replace the URL in the
@@ -79,11 +93,11 @@ copy:
 ```bash
 T=$(mktemp -d)
 cp -R providers/claude/plugin "$T/plugin"
-sed -i '' "s|https://mcp.streamflow.invalid/mcp|$STREAMFLOW_MCP_URL|" "$T/plugin/.mcp.json"
+sed -i '' "s|https://staging-mcp.streamflow.finance/mcp|$STREAMFLOW_MCP_URL|" "$T/plugin/.mcp.json"
 claude --plugin-dir "$T/plugin"
 ```
 
-For the portable package, replace the same placeholder in `mcp.json`. On GNU
+For the portable package, replace the same URL in `mcp.json`. On GNU
 sed, drop the `''` after `-i`.
 
 ## Validate
@@ -122,6 +136,5 @@ npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_UR
   them.
 - The MCP registry name `finance.streamflow/mcp` is provisional until namespace
   ownership is checked at publish time.
-- There is no plugin icon. The Claude plugin directory profile flags it. The
-  repository is BSD-3-Clause (see `LICENSE`).
+- The repository is BSD-3-Clause (see `LICENSE`).
 - Evals run locally: they need LLM API keys and are not in CI.
