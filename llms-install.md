@@ -2,12 +2,12 @@
 
 Streamflow's MCP server is a remote Streamable HTTP endpoint. There is nothing to download, build or configure beyond the URL.
 
-- **URL:** `https://staging-mcp.streamflow.finance/mcp`
+- **URL:** `https://mcp.streamflow.finance/mcp`
 - **Transport:** Streamable HTTP
 - **Auth:** none (public data; the server holds no keys)
 - **Environment variables:** none
 - **Server name for `mcpServers`:** `streamflow`
-- **Production:** `https://mcp.streamflow.finance/mcp` — not live yet; this page switches to it when it is
+- **Pre-release / fallback:** `https://staging-mcp.streamflow.finance/mcp` — the staging deployment. New features land there first; use it when production is unavailable.
 
 ## `mcp.json`
 
@@ -17,7 +17,7 @@ Streamflow's MCP server is a remote Streamable HTTP endpoint. There is nothing t
   "mcpServers": {
     "streamflow": {
       "type": "streamable-http",
-      "url": "https://staging-mcp.streamflow.finance/mcp"
+      "url": "https://mcp.streamflow.finance/mcp"
     }
   }
 }
@@ -28,12 +28,12 @@ Claude Desktop / Claude Code format (`type: "http"` instead of `streamable-http`
 ```json
 {
   "mcpServers": {
-    "streamflow": { "type": "http", "url": "https://staging-mcp.streamflow.finance/mcp" }
+    "streamflow": { "type": "http", "url": "https://mcp.streamflow.finance/mcp" }
   }
 }
 ```
 
-CLI: `claude mcp add --transport http streamflow https://staging-mcp.streamflow.finance/mcp`.
+CLI: `claude mcp add --transport http streamflow https://mcp.streamflow.finance/mcp`.
 
 ## What the user can ask for
 

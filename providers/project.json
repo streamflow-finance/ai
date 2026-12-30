@@ -13,7 +13,8 @@
         "{workspaceRoot}/.claude-plugin/**",
         "{workspaceRoot}/.agents/plugins/**",
         "{workspaceRoot}/.cursor-plugin/**",
-        { "env": "STREAMFLOW_MCP_URL" }
+        { "env": "STREAMFLOW_MCP_URL" },
+        { "env": "STREAMFLOW_MCP_STAGING_URL" }
       ]
     },
     "install:check": {

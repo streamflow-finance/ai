@@ -140,6 +140,22 @@ if (declaredUrls.length !== urls.length) {
       problems.push(`MCP URL agreement: ${label} is ${url}, but ${firstLabel} is ${firstUrl}`);
     }
   }
+
+  // Docs that quote an endpoint must quote the committed one, so prose cannot drift from the
+  // manifests. The staging deployment is the documented pre-release channel, never committed in
+  // a manifest; when CI pins it (STREAMFLOW_MCP_STAGING_URL) the docs must name that URL too.
+  const documentedUrls = [firstUrl, process.env.STREAMFLOW_MCP_STAGING_URL].filter(
+    (url): url is string => typeof url === "string" && url !== "",
+  );
+  for (const doc of ["README.md", "llms-install.md"]) {
+    const text = readText(join(workspaceRoot, doc));
+    if (text === null) continue;
+    for (const url of documentedUrls) {
+      if (!text.includes(url)) {
+        problems.push(`${doc} does not mention ${url}`);
+      }
+    }
+  }
 }
 
 // Every manifest that carries a version must agree on it.
@@ -273,11 +289,20 @@ if (skillText !== null) {
       .map((match) => match[1])
       .filter((name) => /^(create_lock_link|build_lock_transaction|resolve_token)$/.test(name)),
   );
-  const mcpUrl = process.env.STREAMFLOW_MCP_URL;
+  // Every configured endpoint must expose every tool the skill names: production through
+  // STREAMFLOW_MCP_URL, the documented pre-release staging deployment through
+  // STREAMFLOW_MCP_STAGING_URL. An unset (or empty) variable skips that endpoint.
+  const endpoints: Array<[string, string]> = [];
+  for (const name of ["STREAMFLOW_MCP_URL", "STREAMFLOW_MCP_STAGING_URL"]) {
+    const url = process.env[name];
+    if (url) endpoints.push([name, url]);
+  }
 
-  if (!mcpUrl) {
-    console.log("skill tool check: skipped (STREAMFLOW_MCP_URL unset)");
-  } else {
+  if (endpoints.length === 0) {
+    console.log("skill tool check: skipped (STREAMFLOW_MCP_URL and STREAMFLOW_MCP_STAGING_URL unset)");
+  }
+
+  for (const [name, mcpUrl] of endpoints) {
     try {
       const exposed = new Set(await fetchToolNames(mcpUrl));
       for (const tool of mentioned) {
@@ -286,11 +311,11 @@ if (skillText !== null) {
         }
       }
       console.log(
-        `skill tool check: ${mentioned.size} mentioned tool(s), ${exposed.size} exposed by ${mcpUrl}`,
+        `skill tool check (${name}): ${mentioned.size} mentioned tool(s), ${exposed.size} exposed by ${mcpUrl}`,
       );
     } catch (error) {
       problems.push(
-        `skill tool check failed against ${mcpUrl}: ${error instanceof Error ? error.message : String(error)}`,
+        `skill tool check (${name}) failed against ${mcpUrl}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

@@ -5,7 +5,7 @@ on:
     types: [opened, reopened, synchronize]
   push:
     branches:
-      - master
+      - main
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -43,11 +43,14 @@ jobs:
 
       - run: pnpm nx run-many -t typecheck test
 
-      # An empty variable is treated as unset, so the live tool check skips.
-      # Setting the repo variable turns it on without a workflow edit.
+      # An empty variable is treated as unset, so that endpoint's live tool check skips.
+      # Setting the repo variables turns them on without a workflow edit:
+      # STREAMFLOW_MCP_URL for production, STREAMFLOW_MCP_STAGING_URL for the
+      # documented pre-release staging deployment.
       - run: pnpm nx run providers:check
         env:
           STREAMFLOW_MCP_URL: ${{ vars.STREAMFLOW_MCP_URL }}
+          STREAMFLOW_MCP_STAGING_URL: ${{ vars.STREAMFLOW_MCP_STAGING_URL }}
 
   install-check:
     name: Plugin install (claude, codex)
