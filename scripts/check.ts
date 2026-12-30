@@ -158,6 +158,14 @@ if (declaredUrls.length !== urls.length) {
   }
 }
 
+// The registry rejects a server.json description longer than 100 characters (HTTP 422 on publish).
+const serverDescription = server?.description;
+if (typeof serverDescription === "string" && serverDescription.length > 100) {
+  problems.push(
+    `${display(serverPath)} description is ${serverDescription.length} chars (registry max 100)`,
+  );
+}
+
 // Every manifest that carries a version must agree on it.
 const versions: Array<[string, unknown]> = [
   [display(claudePluginPath), claudePlugin?.version],
