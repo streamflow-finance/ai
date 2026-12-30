@@ -44,8 +44,18 @@ second run is a cache hit.
 
 ## Install locally
 
-The committed MCP URL is a placeholder, `https://mcp.streamflow.invalid/mcp`.
-Installed plugins point at it until a deploy URL exists.
+The plugins connect to `https://mcp.streamflow.finance/mcp`.
+
+**Pre-release channel.** `https://staging-mcp.streamflow.finance/mcp` is the
+staging deployment: new features land there first and it stands in when
+production is unavailable. The plugins ship the production URL, so add staging
+directly:
+
+```bash
+claude mcp add --transport http streamflow https://staging-mcp.streamflow.finance/mcp
+```
+
+For other hosts, point a copy of the plugin at it — see "Point a temp copy" below.
 
 ### Claude Code
 
@@ -71,6 +81,18 @@ folder to `~/.cursor/plugins/local/streamflow` on your machine, or import the
 repository as a team marketplace. There is no local Cursor install test in this
 repo.
 
+### Package the OpenAI plugin ZIP
+
+Copy the two manifests and the root `assets/` directory into an empty directory
+— no `skills/`, which OpenAI rejects — then zip it:
+
+```bash
+T=$(mktemp -d)
+cp providers/agent-plugins/plugin/plugin.json providers/agent-plugins/plugin/mcp.json "$T/"
+cp -R assets "$T/assets"
+(cd "$T" && zip -r streamflow-plugin.zip .)
+```
+
 ## Point a temp copy at a local MCP server
 
 Never edit the committed URL. Copy the Claude plugin and replace the URL in the
@@ -79,24 +101,26 @@ copy:
 ```bash
 T=$(mktemp -d)
 cp -R providers/claude/plugin "$T/plugin"
-sed -i '' "s|https://mcp.streamflow.invalid/mcp|$STREAMFLOW_MCP_URL|" "$T/plugin/.mcp.json"
+sed -i '' "s|https://mcp.streamflow.finance/mcp|$STREAMFLOW_MCP_URL|" "$T/plugin/.mcp.json"
 claude --plugin-dir "$T/plugin"
 ```
 
-For the portable package, replace the same placeholder in `mcp.json`. On GNU
+For the portable package, replace the same URL in `mcp.json`. On GNU
 sed, drop the `''` after `-i`.
 
 ## Validate
 
-CI runs on pull requests and on `master` pushes (`.github/workflows/ci.yml`):
+CI runs on pull requests and on `main` pushes (`.github/workflows/ci.yml`):
 
 - `validate` runs `pnpm install --frozen-lockfile`, `pnpm exec oxlint .`,
   `pnpm nx run-many -t typecheck test`, and `pnpm nx run providers:check`.
 - `install-check` installs pinned `claude` and `codex` CLIs, then runs
   `pnpm nx run providers:install:check`.
 
-The live tool check stays skipped until the `STREAMFLOW_MCP_URL` repository
-variable is set. Evals need API keys and do not run in CI.
+The live tool check runs per endpoint once its repository variable is set —
+`STREAMFLOW_MCP_URL` for production, `STREAMFLOW_MCP_STAGING_URL` for the staging
+deployment — and stays skipped otherwise. Evals need API keys and do not run in
+CI.
 
 Locally:
 
@@ -110,7 +134,7 @@ claude plugin validate --strict providers/claude/plugin
 ```
 
 To run the workflow itself under the real runner in Docker (local-ci requires every
-referenced variable; the container reaches a local worker at `host.docker.internal`):
+referenced variable; the container reaches a local MCP server at `host.docker.internal`):
 
 ```bash
 npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_URL=http://host.docker.internal:8788/mcp
@@ -118,10 +142,8 @@ npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_UR
 
 ## Gaps
 
-- Privacy policy and terms of service URLs are unknown, so the manifests omit
-  them.
+- No demo recording yet, so the OpenAI manifest omits `review.demo_recording_url`.
 - The MCP registry name `finance.streamflow/mcp` is provisional until namespace
   ownership is checked at publish time.
-- There is no plugin icon. The Claude plugin directory profile flags it. The
-  repository is BSD-3-Clause (see `LICENSE`).
+- The repository is BSD-3-Clause (see `LICENSE`).
 - Evals run locally: they need LLM API keys and are not in CI.

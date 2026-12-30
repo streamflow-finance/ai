@@ -2,7 +2,7 @@
   "mcpServers": {
     "streamflow": {
       "type": "http",
-      "url": "https://mcp.streamflow.invalid/mcp"
+      "url": "https://mcp.streamflow.finance/mcp"
     }
   }
 }
