@@ -34,13 +34,18 @@
           "Build an unsigned Solana token lock transaction to review and sign"
         ],
         "websiteURL": "https://streamflow.finance",
+        "supportURL": "https://docs.streamflow.finance/en",
+        "privacyPolicyURL": "https://streamflow.finance/privacy-policy",
+        "termsOfServiceURL": "https://streamflow.finance/terms-of-use",
         "defaultPrompt": [
           "Look up a Solana token by symbol or name",
           "Create a Streamflow token lock I can review and sign",
           "Build an unsigned Solana token lock transaction for me"
         ],
         "composerIcon": "./assets/logo.png",
-        "logo": "./assets/logo.png"
+        "logo": "./assets/logo.png",
+        "brandColor": "#3378ff",
+        "brandColorDark": "#3378ff"
       },
       "review": {
         "test_cases": {

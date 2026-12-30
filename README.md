@@ -142,8 +142,7 @@ npx run-local-ci run --workflow .github/workflows/ci.yml --var STREAMFLOW_MCP_UR
 
 ## Gaps
 
-- Privacy policy and terms of service URLs are unknown, so the manifests omit
-  them.
+- No demo recording yet, so the OpenAI manifest omits `review.demo_recording_url`.
 - The MCP registry name `finance.streamflow/mcp` is provisional until namespace
   ownership is checked at publish time.
 - The repository is BSD-3-Clause (see `LICENSE`).
