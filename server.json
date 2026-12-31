@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "finance.streamflow/mcp",
   "title": "Streamflow",
-  "description": "Resolve Solana tokens by symbol, name, mint or wallet, and prepare Streamflow token locks: a signing link or an unsigned Solana transaction the user reviews and signs with their own wallet. The server never signs or sends.",
+  "description": "Resolve Solana tokens and prepare Streamflow token locks for the user to review and sign.",
   "version": "0.1.0",
   "websiteUrl": "https://streamflow.finance",
   "repository": {
