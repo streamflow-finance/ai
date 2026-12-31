@@ -35,6 +35,19 @@ Claude Desktop / Claude Code format (`type: "http"` instead of `streamable-http`
 
 CLI: `claude mcp add --transport http streamflow https://mcp.streamflow.finance/mcp`.
 
+Gemini CLI extension format (`gemini-extension.json`, `httpUrl` for Streamable
+HTTP). The committed one is at the repository root, so
+`gemini extensions install https://github.com/streamflow-finance/ai` works too:
+
+```json
+{
+  "name": "streamflow",
+  "mcpServers": {
+    "streamflow": { "httpUrl": "https://mcp.streamflow.finance/mcp" }
+  }
+}
+```
+
 ## What the user can ask for
 
 1. **Look up a token** — "What is the mint address of USDC on Solana?" → `resolve_token` (`query`, optional `owner` wallet, `cluster`, `limit`). Returns mint candidates; the user picks one.

@@ -13,6 +13,9 @@
         "{workspaceRoot}/.claude-plugin/**",
         "{workspaceRoot}/.agents/plugins/**",
         "{workspaceRoot}/.cursor-plugin/**",
+        "{workspaceRoot}/gemini-extension.json",
+        "{workspaceRoot}/README.md",
+        "{workspaceRoot}/llms-install.md",
         { "env": "STREAMFLOW_MCP_URL" },
         { "env": "STREAMFLOW_MCP_STAGING_URL" }
       ]
