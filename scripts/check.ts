@@ -104,12 +104,14 @@ const agentPluginPath = join(workspaceRoot, "providers", "agent-plugins", "plugi
 const claudeMcpPath = join(workspaceRoot, "providers", "claude", "plugin", ".mcp.json");
 const agentMcpPath = join(workspaceRoot, "providers", "agent-plugins", "plugin", "mcp.json");
 const serverPath = join(workspaceRoot, "server.json");
+const geminiPath = join(workspaceRoot, "gemini-extension.json");
 
 const claudePlugin = readJson(claudePluginPath);
 const agentPlugin = readJson(agentPluginPath);
 const claudeMcp = readJson(claudeMcpPath);
 const agentMcp = readJson(agentMcpPath);
 const server = readJson(serverPath);
+const gemini = readJson(geminiPath);
 
 const marketplacePaths = [
   join(workspaceRoot, ".claude-plugin", "marketplace.json"),
@@ -118,11 +120,13 @@ const marketplacePaths = [
 ];
 const marketplaces = marketplacePaths.map((path) => ({ path, manifest: readJson(path) }));
 
-// The same MCP endpoint must be advertised in both plugin packages and the registry entry.
+// The same MCP endpoint must be advertised in both plugin packages, the registry entry and the
+// Gemini CLI extension.
 const urls: Array<[string, unknown]> = [
   [display(claudeMcpPath), claudeMcp?.mcpServers?.streamflow?.url],
   [display(agentMcpPath), agentMcp?.mcpServers?.streamflow?.url],
   [`${display(serverPath)} remotes[0]`, server?.remotes?.[0]?.url],
+  [`${display(geminiPath)} mcpServers.streamflow.httpUrl`, gemini?.mcpServers?.streamflow?.httpUrl],
 ];
 
 const declaredUrls = urls.filter(([, url]) => typeof url === "string" && url !== "") as Array<
@@ -171,6 +175,7 @@ const versions: Array<[string, unknown]> = [
   [display(claudePluginPath), claudePlugin?.version],
   [display(agentPluginPath), agentPlugin?.version],
   [display(serverPath), server?.version],
+  [display(geminiPath), gemini?.version],
 ];
 
 for (const { path, manifest } of marketplaces) {

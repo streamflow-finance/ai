@@ -1,8 +1,8 @@
 # ai
 
 Streamflow AI assets: one authored skill (`solana-token-lock`), committed plugin
-packages for Claude and portable Agent Plugins hosts (OpenAI Codex and Cursor),
-and the eval harness that measures whether real agent hosts load and use them.
+packages for Claude, portable Agent Plugins hosts (OpenAI Codex and Cursor), and
+Gemini CLI, and the eval harness that measures whether real agent hosts load and use them.
 
 ## Layout
 
@@ -13,6 +13,9 @@ and the eval harness that measures whether real agent hosts load and use them.
   OpenAI Codex and Cursor: skill copy, `mcp.json`, and `plugin.json`.
 - `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and
   `.cursor-plugin/marketplace.json` are the local marketplaces.
+- `gemini-extension.json` is the Gemini CLI extension manifest. It sits at the
+  repository root because `gemini extensions install` and the Gemini CLI
+  extension gallery read it from there.
 - `server.json` is the MCP registry entry.
 - `scripts/check.ts` guards the provider copies and plugin-root contents. It
   runs as `providers:check`.
@@ -73,6 +76,18 @@ codex plugin list
 ```
 
 The repo marketplace is `.agents/plugins/marketplace.json`.
+
+### Gemini CLI
+
+```bash
+gemini extensions install /path/to/ai
+```
+
+The manifest is `gemini-extension.json` at the repository root. Once the repo is
+public and tagged, the same command works with the GitHub URL
+(`https://github.com/streamflow-finance/ai`) and the extension is listed in the
+Gemini CLI gallery, which crawls tagged repositories with the
+`gemini-cli-extension` topic daily.
 
 ### Cursor
 

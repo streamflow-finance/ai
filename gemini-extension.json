@@ -1,0 +1,10 @@
+{
+  "name": "streamflow",
+  "version": "0.1.0",
+  "description": "Resolve Solana tokens and prepare Streamflow token locks for the user to review and sign.",
+  "mcpServers": {
+    "streamflow": {
+      "httpUrl": "https://mcp.streamflow.finance/mcp"
+    }
+  }
+}
